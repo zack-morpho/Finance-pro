@@ -1,0 +1,813 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{tikz}
+\usepackage{array}
+\usepackage{booktabs}
+\usetikzlibrary{shapes.geometric, arrows, positioning, calc}
+
+\geometry{margin=2.5cm}
+
+% Configuration pour le code source
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\definecolor{primaryblue}{RGB}{41, 128, 185}
+\definecolor{darkblue}{RGB}{44, 62, 80}
+
+\lstset{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\small,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+
+% Styles TikZ pour les diagrammes
+\tikzstyle{entity} = [rectangle, rounded corners, minimum width=3cm, minimum height=1cm, text centered, draw=darkblue, fill=blue!10, text width=3cm]
+\tikzstyle{actor} = [circle, minimum width=1cm, text centered, draw=darkblue, fill=green!10]
+\tikzstyle{usecase} = [ellipse, minimum width=2.5cm, minimum height=1cm, text centered, draw=darkblue, fill=yellow!10, text width=2.5cm]
+\tikzstyle{arrow} = [thick,->,>=stealth]
+\tikzstyle{line} = [thick,-]
+
+\begin{document}
+
+% ===========================================
+% PAGE DE GARDE
+% ===========================================
+\begin{titlepage}
+    \begin{center}
+        % Logo et nom de l'école
+        \includegraphics[width=5cm]{logo.png} \\[0.5cm]
+        {\Large \textbf{École Marocaine des Sciences de l'Ingénieur}} \\[0.2cm]
+        {\large \textbf{EMSI}} \\[2cm]
+        
+        % Titre du rapport
+        \rule{\linewidth}{0.5mm} \\[0.4cm]
+        {\Huge \textbf{Rapport Technique}} \\[0.3cm]
+        {\LARGE \textbf{Projet Final React Native}} \\[0.2cm]
+        \rule{\linewidth}{0.5mm} \\[1cm]
+        
+        % Nom du projet
+        {\Large \textbf{Projet : Salary Expense App}} \\[0.3cm]
+        {\large Application de Gestion des Finances Personnelles} \\[2cm]
+        
+        % Membres de l'équipe
+        \begin{minipage}{0.45\textwidth}
+            \begin{flushleft}
+                \textbf{Réalisé par :} \\[0.3cm]
+                \textbullet\ Zakaria KARAFI \\[0.2cm]
+                \textbullet\ Abdrahmane MEZIANI \\[0.2cm]
+                \textbullet\ Chouaib MACHHOUR \\
+            \end{flushleft}
+        \end{minipage}
+        ~
+        \begin{minipage}{0.45\textwidth}
+            \begin{flushright}
+                \textbf{Encadré par :} \\[0.3cm]
+                Pr. MOSTAFA SAADI \\
+            \end{flushright}
+        \end{minipage}
+        
+        \vfill
+        
+        % Filière et année
+        {\large \textbf{Filière : Génie Logiciel / Développement Mobile}} \\[0.5cm]
+        {\large \textbf{Année Universitaire : 2025 - 2026}}
+    \end{center}
+\end{titlepage}
+
+% ===========================================
+% TABLE DES MATIÈRES
+% ===========================================
+\tableofcontents
+\newpage
+
+% ===========================================
+% CHAPITRE 1 : INTRODUCTION
+% ===========================================
+\chapter{Introduction}
+
+\section{Contexte du Projet}
+Dans un monde de plus en plus numérisé, la gestion des finances personnelles est devenue une nécessité pour de nombreux foyers et professionnels. La multiplication des sources de revenus, la diversité des dépenses quotidiennes et la complexité des obligations financières rendent indispensable l'utilisation d'outils modernes pour un suivi efficace.
+
+\section{Présentation du Projet}
+Le projet \textbf{Salary Expense App} est une application mobile développée avec \textbf{React Native} et \textbf{Expo}. Elle vise à fournir une solution intuitive et complète permettant aux utilisateurs de :
+\begin{itemize}
+    \item Suivre leurs revenus (salaires, primes)
+    \item Enregistrer et catégoriser leurs dépenses quotidiennes
+    \item Gérer des budgets mensuels par catégorie
+    \item Suivre leurs objectifs d'épargne
+    \item Générer des rapports financiers exportables en PDF
+\end{itemize}
+
+\section{Objectifs Pédagogiques}
+Ce projet nous a permis de consolider nos compétences dans les domaines suivants :
+\begin{itemize}
+    \item Développement mobile cross-platform avec React Native
+    \item Architecture logicielle et bonnes pratiques de développement
+    \item Gestion d'état et persistance des données
+    \item Travail collaboratif avec Git et méthodologie Agile
+\end{itemize}
+
+% ===========================================
+% CHAPITRE 2 : CONCEPTION
+% ===========================================
+\chapter{Conception}
+
+\section{Architecture Globale du Projet}
+L'application suit une architecture en couches bien définie, séparant clairement les responsabilités :
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{architecture.png}
+    \caption{Architecture en couches de l'application}
+\end{figure}
+
+Ce diagramme d'architecture illustre l'organisation en quatre couches distinctes de notre application :
+
+\begin{itemize}
+    \item \textbf{Couche Présentation (Screens / Components) :} C'est la couche supérieure qui gère l'interface utilisateur. Elle contient tous les écrans visibles par l'utilisateur (Dashboard, Expenses, Salaries, etc.) ainsi que les composants réutilisables (Button, Card, Input). Cette couche est responsable de l'affichage des données et de la capture des interactions utilisateur.
+    
+    \item \textbf{Couche Contexte (ThemeContext / LanguageContext) :} Cette couche intermédiaire utilise le Context API de React pour gérer l'état global de l'application. Elle permet de partager des données entre composants sans avoir à les passer explicitement via les props (prop drilling). Elle gère notamment le thème (clair/sombre) et la langue de l'interface.
+    
+    \item \textbf{Couche Services :} C'est le cœur de la logique métier. Chaque service est spécialisé dans un domaine fonctionnel : \texttt{auth.service} pour l'authentification, \texttt{expense.service} pour les dépenses, \texttt{salary.service} pour les salaires, etc. Cette séparation facilite la maintenance et les tests unitaires.
+    
+    \item \textbf{Couche Données (SQLite / DatabaseService) :} La couche la plus basse gère la persistance des données via SQLite. Le \texttt{DatabaseService} centralise toutes les opérations de base de données (CRUD), assurant une abstraction complète du stockage pour les couches supérieures.
+\end{itemize}
+
+Cette architecture en couches respecte le principe de \textbf{séparation des responsabilités} (Separation of Concerns), où chaque couche a un rôle bien défini et communique uniquement avec les couches adjacentes.
+
+\section{Structure des Fichiers}
+\begin{lstlisting}[language=bash, caption=Arborescence du projet]
+salary-expense-app/
+|-- app/
+|   |-- (tabs)/
+|   |   |-- _layout.tsx      # Configuration des onglets
+|   |   |-- dashboard.tsx    # Tableau de bord
+|   |   |-- expenses.tsx     # Gestion des depenses
+|   |   |-- salaries.tsx     # Gestion des salaires
+|   |   |-- budgets.tsx      # Gestion des budgets
+|   |   |-- savings.tsx      # Objectifs d'epargne
+|   |   |-- recurring.tsx    # Depenses recurrentes
+|   |   |-- profile.tsx      # Profil utilisateur
+|   |-- index.tsx            # Page de connexion
+|   |-- onboarding.tsx       # Ecran d'introduction
+|-- components/
+|   |-- BalanceCard.tsx
+|   |-- Button.tsx
+|   |-- Card.tsx
+|   |-- Input.tsx
+|   |-- CategoryItem.tsx
+|   |-- ExpenseItem.tsx
+|   |-- ProgressBar.tsx
+|-- services/
+|   |-- database.service.ts
+|   |-- auth.service.ts
+|   |-- expense.service.ts
+|   |-- salary.service.ts
+|   |-- budget.service.ts
+|   |-- savings.service.ts
+|   |-- recurring.service.ts
+|   |-- export.service.ts
+|-- context/
+|   |-- ThemeContext.tsx
+|   |-- LanguageContext.tsx
+|-- types/
+|   |-- index.ts
+|-- constants/
+|-- assets/
+\end{lstlisting}
+
+\section{Diagramme de Classes}
+Le diagramme suivant représente les principales entités de l'application et leurs relations :
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{class_diagram.png}
+    \caption{Diagramme de classes simplifié}
+\end{figure}
+
+Ce diagramme de classes UML présente les principales entités du système et leurs relations :
+
+\begin{itemize}
+    \item \textbf{User (Utilisateur) :} Entité centrale du système. Chaque utilisateur possède un identifiant unique, des informations d'authentification (username, email, password) et un nom complet. L'attribut \texttt{hasCompletedOnboarding} indique si l'utilisateur a terminé le parcours d'introduction.
+    
+    \item \textbf{Salary (Salaire) :} Représente les revenus mensuels de l'utilisateur. Chaque salaire est lié à un mois spécifique et contient le salaire brut, les primes, les déductions et le salaire net calculé. La relation avec User est de type \textbf{1 à plusieurs} (un utilisateur peut avoir plusieurs salaires).
+    
+    \item \textbf{Category (Catégorie) :} Permet de classifier les dépenses (Alimentation, Transport, Loisirs, etc.). Chaque catégorie possède un nom, une icône et une couleur pour une identification visuelle rapide.
+    
+    \item \textbf{Expense (Dépense) :} Enregistre chaque transaction financière avec son montant, sa description et sa date. Chaque dépense est associée à un utilisateur et à une catégorie.
+    
+    \item \textbf{Budget :} Définit une limite de dépenses par catégorie pour un mois donné. Permet à l'utilisateur de contrôler ses dépenses par domaine.
+    
+    \item \textbf{SavingsGoal (Objectif d'épargne) :} Représente un objectif financier avec un montant cible, un montant actuel et une date limite optionnelle.
+    
+    \item \textbf{RecurringExpense (Dépense récurrente) :} Modélise les dépenses automatiques (loyer, abonnements) avec une fréquence (hebdomadaire, mensuelle, annuelle).
+\end{itemize}
+
+Les relations entre entités suivent le modèle \textbf{1 à plusieurs (*)} : un utilisateur peut avoir plusieurs salaires, dépenses, budgets et objectifs. Les dépenses et budgets sont également liés aux catégories pour une organisation optimale.
+
+\section{Diagramme de Cas d'Utilisation}
+Ce diagramme illustre les interactions entre l'utilisateur et les différentes fonctionnalités de l'application :
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{usecase_diagram.png}
+    \caption{Diagramme de cas d'utilisation}
+\end{figure}
+
+Ce diagramme de cas d'utilisation UML identifie les fonctionnalités principales accessibles à l'utilisateur, organisées par modules :
+
+\subsection{Module Authentification}
+\begin{itemize}
+    \item \textbf{S'inscrire :} Création d'un nouveau compte avec validation des données (email unique, mot de passe sécurisé).
+    \item \textbf{Se connecter :} Authentification avec identifiants pour accéder à l'application.
+    \item \textbf{Se déconnecter :} Fermeture de la session utilisateur.
+\end{itemize}
+
+\subsection{Module Gestion Financière}
+\begin{itemize}
+    \item \textbf{Gérer les salaires :} Ajout, modification et suppression des revenus mensuels.
+    \item \textbf{Enregistrer une dépense :} Saisie rapide des transactions avec catégorisation.
+    \item \textbf{Définir un budget :} Configuration des limites de dépenses par catégorie.
+    \item \textbf{Gérer l'épargne :} Création et suivi des objectifs d'économie.
+    \item \textbf{Configurer dépenses récurrentes :} Automatisation des charges fixes.
+\end{itemize}
+
+\subsection{Module Consultation et Rapports}
+\begin{itemize}
+    \item \textbf{Consulter le Dashboard :} Vue d'ensemble avec graphiques et indicateurs clés.
+    \item \textbf{Exporter rapport PDF :} Génération de documents professionnels pour archivage ou partage.
+\end{itemize}
+
+\subsection{Module Paramètres}
+\begin{itemize}
+    \item \textbf{Modifier le profil :} Mise à jour des informations personnelles.
+    \item \textbf{Changer le thème :} Basculement entre mode clair et mode sombre.
+    \item \textbf{Changer la langue :} Sélection de la langue de l'interface.
+\end{itemize}
+
+Le diagramme montre que toutes les fonctionnalités sont accessibles après authentification. L'utilisateur unique (acteur principal) interagit avec l'ensemble des cas d'utilisation, démontrant une application centrée utilisateur avec une expérience personnalisée.
+
+\section{Modèle de Base de Données}
+L'application utilise SQLite pour la persistance des données. Voici le schéma relationnel :
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Table} & \textbf{Colonnes principales} & \textbf{Relations} \\
+\hline
+users & id, username, email, password, fullName & - \\
+\hline
+categories & id, userId, name, icon, color & FK: userId → users \\
+\hline
+salaries & id, userId, month, grossSalary, netSalary & FK: userId → users \\
+\hline
+expenses & id, userId, categoryId, amount, date & FK: userId, categoryId \\
+\hline
+budgets & id, userId, categoryId, amount, month & FK: userId, categoryId \\
+\hline
+savings\_goals & id, userId, name, targetAmount & FK: userId → users \\
+\hline
+recurring\_expenses & id, userId, categoryId, frequency & FK: userId, categoryId \\
+\hline
+\end{tabular}
+\caption{Schéma des tables de la base de données}
+\end{table}
+
+% ===========================================
+% CHAPITRE 3 : TECHNOLOGIES ET CONCEPTS REACT NATIVE
+% ===========================================
+\chapter{Technologies et Concepts React Native}
+
+\section{React Native : Présentation}
+\textbf{React Native} est un framework open-source développé par Facebook (Meta) permettant de créer des applications mobiles natives pour iOS et Android en utilisant JavaScript et React. Contrairement aux applications hybrides, React Native compile vers des composants natifs, offrant ainsi de meilleures performances.
+
+\subsection{Avantages de React Native}
+\begin{itemize}
+    \item \textbf{Cross-platform :} Un seul code pour iOS et Android
+    \item \textbf{Hot Reload :} Visualisation instantanée des modifications
+    \item \textbf{Communauté active :} Large écosystème de bibliothèques
+    \item \textbf{Performance native :} Rendu via des composants natifs
+\end{itemize}
+
+\section{Expo : L'Écosystème de Développement}
+\textbf{Expo} est une plateforme construite autour de React Native qui simplifie considérablement le développement :
+
+\begin{itemize}
+    \item \textbf{Expo CLI :} Outil en ligne de commande pour créer et gérer les projets
+    \item \textbf{Expo Go :} Application mobile pour tester instantanément sur appareil
+    \item \textbf{Expo Router :} Système de navigation basé sur les fichiers
+    \item \textbf{Expo SDK :} APIs prêtes à l'emploi (caméra, notifications, etc.)
+\end{itemize}
+
+\section{Les Composants Fonctionnels}
+React Native moderne privilégie les \textbf{composants fonctionnels} :
+
+\begin{lstlisting}[language=JavaScript, caption=Exemple de composant fonctionnel]
+import React from 'react';
+import { View, Text, StyleSheet } from 'react-native';
+
+interface CardProps {
+    title: string;
+    amount: number;
+}
+
+const BalanceCard: React.FC<CardProps> = ({ title, amount }) => {
+    return (
+        <View style={styles.card}>
+            <Text style={styles.title}>{title}</Text>
+            <Text style={styles.amount}>{amount} MAD</Text>
+        </View>
+    );
+};
+
+const styles = StyleSheet.create({
+    card: {
+        backgroundColor: '#fff',
+        borderRadius: 12,
+        padding: 16,
+        shadowColor: '#000',
+        shadowOpacity: 0.1,
+        elevation: 3,
+    },
+    title: { fontSize: 14, color: '#666' },
+    amount: { fontSize: 24, fontWeight: 'bold' },
+});
+
+export default BalanceCard;
+\end{lstlisting}
+
+\section{Les Hooks React}
+Les \textbf{Hooks} sont des fonctions permettant d'utiliser l'état et d'autres fonctionnalités React dans les composants fonctionnels :
+
+\subsection{useState}
+Permet de gérer l'état local d'un composant :
+\begin{lstlisting}[language=JavaScript]
+const [expenses, setExpenses] = useState<Expense[]>([]);
+const [loading, setLoading] = useState(true);
+const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth());
+\end{lstlisting}
+
+\subsection{useEffect}
+Permet de gérer les effets de bord (appels API, abonnements, etc.) :
+\begin{lstlisting}[language=JavaScript]
+useEffect(() => {
+    const loadData = async () => {
+        setLoading(true);
+        const data = await expenseService.getExpensesByMonth(userId, month);
+        setExpenses(data);
+        setLoading(false);
+    };
+    loadData();
+}, [userId, month]); // Dependances
+\end{lstlisting}
+
+\subsection{useContext}
+Permet d'accéder aux données globales sans "prop drilling" :
+\begin{lstlisting}[language=JavaScript]
+// Definition du contexte
+const ThemeContext = createContext<ThemeContextType>(defaultValue);
+
+// Utilisation dans un composant
+const { theme, toggleTheme } = useContext(ThemeContext);
+\end{lstlisting}
+
+\subsection{useCallback et useMemo}
+Optimisation des performances en mémorisant fonctions et valeurs :
+\begin{lstlisting}[language=JavaScript]
+const handleSubmit = useCallback((data: FormData) => {
+    // Logique de soumission
+}, [dependencies]);
+
+const totalExpenses = useMemo(() => {
+    return expenses.reduce((sum, exp) => sum + exp.amount, 0);
+}, [expenses]);
+\end{lstlisting}
+
+\section{Navigation avec Expo Router}
+\textbf{Expo Router} implémente un système de navigation basé sur le système de fichiers :
+
+\begin{itemize}
+    \item \textbf{File-based routing :} Chaque fichier dans \texttt{app/} devient une route
+    \item \textbf{Tab Navigation :} Le dossier \texttt{(tabs)/} crée automatiquement une barre d'onglets
+    \item \textbf{Stack Navigation :} Empilement naturel des écrans
+\end{itemize}
+
+\begin{lstlisting}[language=JavaScript, caption=Configuration des onglets (\_layout.tsx)]
+import { Tabs } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+
+export default function TabLayout() {
+    return (
+        <Tabs screenOptions={{ tabBarActiveTintColor: '#2980b9' }}>
+            <Tabs.Screen
+                name="dashboard"
+                options={{
+                    title: 'Dashboard',
+                    tabBarIcon: ({ color }) => (
+                        <Ionicons name="home" size={24} color={color} />
+                    ),
+                }}
+            />
+            {/* Autres onglets */}
+        </Tabs>
+    );
+}
+\end{lstlisting}
+
+\section{Gestion d'État avec Context API}
+Pour partager des données entre composants sans les passer explicitement via les props :
+
+\begin{lstlisting}[language=JavaScript, caption=Exemple de ThemeContext]
+// ThemeContext.tsx
+import React, { createContext, useState, useContext } from 'react';
+
+interface ThemeContextType {
+    isDark: boolean;
+    toggleTheme: () => void;
+}
+
+const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+
+export const ThemeProvider: React.FC<{children: React.ReactNode}> = ({ children }) => {
+    const [isDark, setIsDark] = useState(false);
+    
+    const toggleTheme = () => setIsDark(prev => !prev);
+    
+    return (
+        <ThemeContext.Provider value={{ isDark, toggleTheme }}>
+            {children}
+        </ThemeContext.Provider>
+    );
+};
+
+export const useTheme = () => {
+    const context = useContext(ThemeContext);
+    if (!context) throw new Error('useTheme must be used within ThemeProvider');
+    return context;
+};
+\end{lstlisting}
+
+\section{TypeScript : Typage Statique}
+\textbf{TypeScript} ajoute le typage statique à JavaScript, améliorant la robustesse du code :
+
+\begin{lstlisting}[language=JavaScript, caption=Définition des types]
+// types/index.ts
+export interface Expense {
+    id: number;
+    userId: number;
+    categoryId: number;
+    amount: number;
+    description: string;
+    date: string;
+}
+
+export interface ExpenseInput {
+    categoryId: number;
+    amount: number;
+    description: string;
+    date: string;
+}
+\end{lstlisting}
+
+\section{SQLite : Persistance Locale}
+L'application utilise \textbf{expo-sqlite} pour stocker les données localement :
+
+\begin{lstlisting}[language=JavaScript, caption=Service de base de données]
+import * as SQLite from 'expo-sqlite';
+
+class DatabaseService {
+    private db: SQLite.SQLiteDatabase | null = null;
+    
+    async init(): Promise<void> {
+        this.db = await SQLite.openDatabaseAsync('salary_expense.db');
+        await this.createTables();
+        await this.seedCategories();
+    }
+    
+    async runAsync(query: string, params?: any[]) {
+        if (!this.db) throw new Error('Database not initialized');
+        return this.db.runAsync(query, params);
+    }
+}
+\end{lstlisting}
+
+% ===========================================
+% CHAPITRE 4 : FONCTIONNALITÉS
+% ===========================================
+\chapter{Fonctionnalités Principales}
+
+\section{Authentification}
+\begin{itemize}
+    \item Inscription avec validation des champs
+    \item Connexion sécurisée
+    \item Gestion de session
+    \item Écran d'onboarding pour les nouveaux utilisateurs
+\end{itemize}
+
+\section{Tableau de Bord (Dashboard)}
+\begin{itemize}
+    \item Vue d'ensemble du solde (revenus - dépenses)
+    \item Graphiques de répartition des dépenses par catégorie
+    \item Indicateurs de progression des budgets
+    \item Résumé mensuel
+\end{itemize}
+
+\section{Gestion des Salaires}
+\begin{itemize}
+    \item Ajout de salaires mensuels
+    \item Gestion des primes et déductions
+    \item Calcul automatique du salaire net
+    \item Historique des revenus
+\end{itemize}
+
+\section{Suivi des Dépenses}
+\begin{itemize}
+    \item Enregistrement rapide des transactions
+    \item Catégorisation avec icônes et couleurs
+    \item Filtrage par mois et catégorie
+    \item Modification et suppression
+\end{itemize}
+
+\section{Budgets Mensuels}
+\begin{itemize}
+    \item Définition de limites par catégorie
+    \item Suivi en temps réel des dépenses vs budget
+    \item Alertes de dépassement
+    \item Barres de progression visuelles
+\end{itemize}
+
+\section{Objectifs d'Épargne}
+\begin{itemize}
+    \item Création d'objectifs avec montant cible
+    \item Suivi des contributions
+    \item Date limite optionnelle
+    \item Pourcentage de progression
+\end{itemize}
+
+\section{Dépenses Récurrentes}
+\begin{itemize}
+    \item Configuration de dépenses automatiques
+    \item Fréquences : hebdomadaire, mensuelle, annuelle
+    \item Activation/désactivation
+    \item Génération automatique des transactions
+\end{itemize}
+
+\section{Exportation PDF}
+\begin{itemize}
+    \item Génération de rapports financiers
+    \item Mise en page professionnelle
+    \item Partage et sauvegarde
+\end{itemize}
+
+% ===========================================
+% CHAPITRE 5 : INTERFACES UTILISATEURS
+% ===========================================
+\chapter{Interfaces Utilisateurs}
+
+Cette section présente les captures d'écran des principales interfaces de l'application.
+
+\section{Écran de Connexion et Inscription}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{image1.png}
+    \caption{Écran de Connexion}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{image2.png}
+    \caption{Écran d'Inscription}
+\end{figure}
+
+\section{Tableau de Bord}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{image3.png}
+    \caption{Dashboard - Vue d'ensemble}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{image4.png}
+    \caption{Dashboard - Graphiques de répartition}
+\end{figure}
+
+\section{Gestion des Dépenses}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{image5.png}
+    \caption{Liste des dépenses par catégorie}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{image6.png}
+    \caption{Ajout d'une nouvelle dépense}
+\end{figure}
+
+\section{Gestion des Salaires}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{image7.png}
+    \caption{Écran de gestion des salaires}
+\end{figure}
+
+\section{Budgets et Épargne}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{image8.png}
+    \caption{Configuration des budgets mensuels}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{image9.png}
+    \caption{Suivi des objectifs d'épargne}
+\end{figure}
+
+\section{Dépenses Récurrentes}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{image10.png}
+    \caption{Gestion des dépenses récurrentes}
+\end{figure}
+
+\section{Profil et Paramètres}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{image11.png}
+    \caption{Profil utilisateur}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{image12.png}
+    \caption{Paramètres de l'application}
+\end{figure}
+
+\section{Exportation de Rapports}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{image13.png}
+    \caption{Génération et exportation de rapport PDF}
+\end{figure}
+
+% ===========================================
+% CHAPITRE 6 : GESTION DE PROJET
+% ===========================================
+\chapter{Gestion de Projet}
+
+\section{Méthodologie Agile}
+Le projet a été développé en suivant les principes de la méthodologie \textbf{Agile Scrum} :
+\begin{itemize}
+    \item \textbf{Sprints hebdomadaires :} Cycles de développement d'une semaine
+    \item \textbf{Daily meetings :} Points réguliers sur l'avancement
+    \item \textbf{Backlog produit :} Liste priorisée des fonctionnalités
+    \item \textbf{Rétrospectives :} Amélioration continue du processus
+\end{itemize}
+
+\section{Suivi avec Taiga}
+La plateforme \textbf{Taiga} a été utilisée pour :
+\begin{itemize}
+    \item Définir et prioriser le Product Backlog
+    \item Créer des User Stories détaillées
+    \item Suivre l'avancement via le Kanban board
+    \item Gérer les sprints et les tâches
+\end{itemize}
+
+\section{Contrôle de Version (Git)}
+Le code source est hébergé sur \textbf{GitHub/GitLab} avec les pratiques suivantes :
+\begin{itemize}
+    \item \textbf{Branches de fonctionnalités :} Une branche par feature
+    \item \textbf{Commits réguliers :} Messages descriptifs et atomiques
+    \item \textbf{Pull Requests :} Revue de code avant fusion
+    \item \textbf{Implication collective :} Commits de tous les membres
+\end{itemize}
+
+\section{Répartition des Tâches}
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Membre} & \textbf{Responsabilités principales} \\
+\hline
+Zakaria KARAFI & Architecture, Services, Base de données \\
+\hline
+Abdrahmane MEZIANI & Composants UI, Intégration, Tests \\
+\hline
+Chouaib MACHHOUR & Écrans, Navigation, Design \\
+\hline
+\end{tabular}
+\caption{Répartition des responsabilités}
+\end{table}
+
+% ===========================================
+% CHAPITRE 7 : DIFFICULTÉS ET SOLUTIONS
+% ===========================================
+\chapter{Difficultés Rencontrées et Solutions}
+
+\section{Persistance des Données avec SQLite}
+\textbf{Difficulté :} Gérer les migrations de schémas lors des mises à jour et assurer la cohérence des données.
+
+\textbf{Solution :} 
+\begin{itemize}
+    \item Implémentation d'un \texttt{DatabaseService} centralisé
+    \item Fonctions de migration automatique au démarrage
+    \item Vérification de l'existence des colonnes avant ajout
+\end{itemize}
+
+\section{Design Responsive}
+\textbf{Difficulté :} Adapter l'interface aux différentes tailles d'écrans (smartphones, tablettes).
+
+\textbf{Solution :}
+\begin{itemize}
+    \item Utilisation intensive de \texttt{Flexbox}
+    \item Dimensions relatives et pourcentages
+    \item Tests sur multiples appareils via Expo Go
+\end{itemize}
+
+\section{Gestion de l'État Global}
+\textbf{Difficulté :} Partager efficacement les données entre composants sans complexité excessive.
+
+\textbf{Solution :}
+\begin{itemize}
+    \item Context API pour les données globales (thème, langue)
+    \item Services dédiés pour la logique métier
+    \item Hooks personnalisés pour les opérations courantes
+\end{itemize}
+
+\section{Performances}
+\textbf{Difficulté :} Éviter les re-rendus inutiles et optimiser le chargement des données.
+
+\textbf{Solution :}
+\begin{itemize}
+    \item Utilisation de \texttt{useCallback} et \texttt{useMemo}
+    \item Chargement différé (lazy loading)
+    \item Pagination des listes volumineuses
+\end{itemize}
+
+% ===========================================
+% CHAPITRE 8 : CONCLUSION ET PERSPECTIVES
+% ===========================================
+\chapter{Conclusion et Perspectives}
+
+\section{Conclusion}
+Le projet \textbf{Salary Expense App} a été une expérience enrichissante qui nous a permis de maîtriser le développement d'applications mobiles avec React Native et Expo. Nous avons livré une application fonctionnelle, stable et intuitive répondant aux besoins de gestion financière personnelle.
+
+Les objectifs initiaux ont été atteints :
+\begin{itemize}
+    \item Application cross-platform opérationnelle
+    \item Architecture modulaire et maintenable
+    \item Interface utilisateur moderne et réactive
+    \item Persistance locale des données fiable
+    \item Travail d'équipe efficace avec Git et Taiga
+\end{itemize}
+
+\section{Perspectives d'Évolution}
+Plusieurs améliorations sont envisagées pour les versions futures :
+
+\begin{itemize}
+    \item \textbf{Synchronisation Cloud :} Intégration avec Firebase ou Supabase pour la sauvegarde en ligne
+    \item \textbf{Notifications Push :} Rappels pour les dépenses récurrentes et les dépassements de budget
+    \item \textbf{Multi-comptes :} Gestion de plusieurs comptes bancaires
+    \item \textbf{OCR :} Scan de reçus et reconnaissance automatique des montants
+    \item \textbf{Statistiques avancées :} Graphiques interactifs et prédictions
+    \item \textbf{Mode hors-ligne amélioré :} Synchronisation différée lors de la reconnexion
+\end{itemize}
+
+\section{Remerciements}
+Nous tenons à remercier notre encadrant, \textbf{Pr. MOSTAFA SAADI}, pour son accompagnement et ses conseils précieux tout au long de ce projet. Nous remercions également l'École Marocaine des Sciences de l'Ingénieur (EMSI) pour les ressources mises à notre disposition.
+
+\end{document}

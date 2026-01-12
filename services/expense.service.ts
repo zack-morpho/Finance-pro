@@ -97,8 +97,71 @@ class ExpenseService {
         );
     }
 
-    async getAllCategories(): Promise<Category[]> {
-        return databaseService.getAllAsync<Category>('SELECT * FROM categories ORDER BY name');
+    async getAllCategories(userId?: number): Promise<Category[]> {
+        if (userId) {
+            return databaseService.getAllAsync<Category>(
+                'SELECT * FROM categories WHERE userId IS NULL OR userId = ? ORDER BY userId ASC, name ASC',
+                [userId]
+            );
+        }
+        return databaseService.getAllAsync<Category>('SELECT * FROM categories WHERE userId IS NULL ORDER BY name');
+    }
+
+    async createCategory(userId: number, name: string, icon: string, color: string): Promise<Category> {
+        console.log(`[ExpenseService] Creating category: ${name} for user ${userId}`);
+        const result = await databaseService.runAsync(
+            'INSERT INTO categories (userId, name, icon, color) VALUES (?, ?, ?, ?)',
+            [userId, name, icon, color]
+        );
+        console.log(`[ExpenseService] Category created with ID: ${result.lastInsertRowId}`);
+
+        const category = await databaseService.getFirstAsync<Category>(
+            'SELECT * FROM categories WHERE id = ?',
+            [result.lastInsertRowId]
+        );
+
+        if (!category) throw new Error('Failed to create category');
+        return category;
+    }
+
+    async updateCategory(categoryId: number, userId: number, name: string, icon: string, color: string): Promise<Category> {
+        console.log(`[ExpenseService] Updating category ${categoryId}: ${name} for user ${userId}`);
+        await databaseService.runAsync(
+            'UPDATE categories SET name = ?, icon = ?, color = ? WHERE id = ? AND userId = ?',
+            [name, icon, color, categoryId, userId]
+        );
+
+        const category = await databaseService.getFirstAsync<Category>(
+            'SELECT * FROM categories WHERE id = ?',
+            [categoryId]
+        );
+
+        if (!category) throw new Error('Category not found');
+        return category;
+    }
+
+    async deleteCategory(categoryId: number, userId: number): Promise<void> {
+        console.log(`[ExpenseService] Deleting category ${categoryId} for user ${userId}`);
+        // Check if category is used in expenses or recurring expenses
+        const expenseCount = await databaseService.getFirstAsync<{ count: number }>(
+            'SELECT COUNT(*) as count FROM expenses WHERE categoryId = ?',
+            [categoryId]
+        );
+        const recurringCount = await databaseService.getFirstAsync<{ count: number }>(
+            'SELECT COUNT(*) as count FROM recurring_expenses WHERE categoryId = ?',
+            [categoryId]
+        );
+
+        if ((expenseCount?.count || 0) > 0 || (recurringCount?.count || 0) > 0) {
+            console.log(`[ExpenseService] Cannot delete category ${categoryId}: used by ${expenseCount?.count} expenses and ${recurringCount?.count} recurring`);
+            throw new Error('Cannot delete category because it is used in some expenses');
+        }
+
+        await databaseService.runAsync(
+            'DELETE FROM categories WHERE id = ? AND userId = ?',
+            [categoryId, userId]
+        );
+        console.log(`[ExpenseService] Category ${categoryId} deleted`);
     }
 }
 

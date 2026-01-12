@@ -29,7 +29,7 @@ class AuthService {
             );
 
             const user = await databaseService.getFirstAsync<User>(
-                'SELECT id, username, email, fullName FROM users WHERE id = ?',
+                'SELECT id, username, email, fullName, hasCompletedOnboarding FROM users WHERE id = ?',
                 [result.lastInsertRowId]
             );
 
@@ -43,6 +43,7 @@ class AuthService {
                 username: user.username,
                 email: user.email,
                 fullName: user.fullName,
+                hasCompletedOnboarding: user.hasCompletedOnboarding,
             };
         } catch (error) {
             console.error('Registration error:', error);
@@ -55,7 +56,7 @@ class AuthService {
             const hashedPassword = this.hashPassword(password);
 
             const user = await databaseService.getFirstAsync<User>(
-                'SELECT id, username, email, fullName FROM users WHERE username = ? AND password = ?',
+                'SELECT id, username, email, fullName, hasCompletedOnboarding FROM users WHERE username = ? AND password = ?',
                 [username, hashedPassword]
             );
 
@@ -71,6 +72,7 @@ class AuthService {
                 username: user.username,
                 email: user.email,
                 fullName: user.fullName,
+                hasCompletedOnboarding: user.hasCompletedOnboarding,
             };
         } catch (error) {
             console.error('Login error:', error);
@@ -97,7 +99,7 @@ class AuthService {
         if (!userId) return null;
 
         const user = await databaseService.getFirstAsync<User>(
-            'SELECT id, username, email, fullName FROM users WHERE id = ?',
+            'SELECT id, username, email, fullName, hasCompletedOnboarding FROM users WHERE id = ?',
             [userId]
         );
 
@@ -108,6 +110,7 @@ class AuthService {
             username: user.username,
             email: user.email,
             fullName: user.fullName,
+            hasCompletedOnboarding: user.hasCompletedOnboarding,
         };
     }
 
@@ -118,7 +121,7 @@ class AuthService {
         );
 
         const user = await databaseService.getFirstAsync<User>(
-            'SELECT id, username, email, fullName FROM users WHERE id = ?',
+            'SELECT id, username, email, fullName, hasCompletedOnboarding FROM users WHERE id = ?',
             [userId]
         );
 
@@ -129,7 +132,38 @@ class AuthService {
             username: user.username,
             email: user.email,
             fullName: user.fullName,
+            hasCompletedOnboarding: user.hasCompletedOnboarding,
         };
+    }
+
+    async updatePassword(userId: number, newPassword: string): Promise<void> {
+        const hashedPassword = this.hashPassword(newPassword);
+        await databaseService.runAsync(
+            'UPDATE users SET password = ? WHERE id = ?',
+            [hashedPassword, userId]
+        );
+    }
+
+    async deleteAccount(userId: number): Promise<void> {
+        // Delete all related data first
+        await databaseService.runAsync('DELETE FROM expenses WHERE userId = ?', [userId]);
+        await databaseService.runAsync('DELETE FROM salaries WHERE userId = ?', [userId]);
+        await databaseService.runAsync('DELETE FROM budgets WHERE userId = ?', [userId]);
+        await databaseService.runAsync('DELETE FROM recurring_expenses WHERE userId = ?', [userId]);
+        await databaseService.runAsync('DELETE FROM savings_goals WHERE userId = ?', [userId]);
+        await databaseService.runAsync('DELETE FROM categories WHERE userId = ?', [userId]);
+
+        // Finally delete the user
+        await databaseService.runAsync('DELETE FROM users WHERE id = ?', [userId]);
+
+        await this.logout();
+    }
+
+    async completeOnboarding(userId: number): Promise<void> {
+        await databaseService.runAsync(
+            'UPDATE users SET hasCompletedOnboarding = 1 WHERE id = ?',
+            [userId]
+        );
     }
 
     private async setAuthToken(userId: string): Promise<void> {

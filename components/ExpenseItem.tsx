@@ -1,8 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Themes } from '../constants/colors';
+import { Spacing, BorderRadius } from '../constants/spacing';
+import { Typography } from '../constants/typography';
+import { useTheme } from '../context/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 import { Expense } from '../types';
-import { Colors } from '../constants/colors';
 
 interface ExpenseItemProps {
     expense: Expense;
@@ -15,85 +19,107 @@ export const ExpenseItem: React.FC<ExpenseItemProps> = ({
     expense,
     onPress,
     categoryIcon = 'ellipsis-horizontal',
-    categoryColor = Colors.other,
+    categoryColor,
 }) => {
+    const { theme } = useTheme();
+    const { t, language, isRTL } = useLanguage();
+    const Colors = Themes[theme];
+
+    // Use default category color if not provided
+    const finalCategoryColor = categoryColor || Colors.textSecondary;
+
+    const dateLocale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';
+
     const formatDate = (dateStr: string): string => {
         const date = new Date(dateStr);
-        return date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+        return date.toLocaleDateString(dateLocale, { day: '2-digit', month: 'short' });
     };
 
     const formatCurrency = (amount: number): string => {
         return `${amount.toFixed(2)} DH`;
     };
 
+    const containerStyle: any = {
+        flexDirection: isRTL ? 'row-reverse' : 'row',
+    };
+
+    const iconStyle: any = isRTL ? {
+        marginLeft: Spacing.md,
+        marginRight: 0,
+    } : {
+        marginRight: Spacing.md,
+        marginLeft: 0,
+    };
+
+    const textAlign: any = isRTL ? { textAlign: 'right' } : { textAlign: 'left' };
+    const rightAlign: any = isRTL ? { alignItems: 'flex-start' } : { alignItems: 'flex-end' };
+
     return (
         <TouchableOpacity
-            style={styles.container}
+            style={[styles(Colors).container, containerStyle]}
             onPress={onPress}
             activeOpacity={onPress ? 0.7 : 1}
         >
-            <View style={[styles.iconContainer, { backgroundColor: categoryColor + '20' }]}>
-                <Ionicons name={categoryIcon as any} size={24} color={categoryColor} />
+            <View style={[styles(Colors).iconContainer, iconStyle, { backgroundColor: finalCategoryColor + '15' }]}>
+                <Ionicons name={categoryIcon as any} size={24} color={finalCategoryColor} />
             </View>
 
-            <View style={styles.content}>
-                <Text style={styles.category}>{expense.categoryName || 'Autre'}</Text>
-                <Text style={styles.description} numberOfLines={1}>
-                    {expense.description || 'Aucune description'}
+            <View style={styles(Colors).content}>
+                <Text style={[styles(Colors).category, textAlign]}>{expense.categoryName || t('category')}</Text>
+                <Text style={[styles(Colors).description, textAlign]} numberOfLines={1}>
+                    {expense.description || ''}
                 </Text>
             </View>
 
-            <View style={styles.rightContent}>
-                <Text style={styles.amount}>-{formatCurrency(expense.amount)}</Text>
-                <Text style={styles.date}>{formatDate(expense.date)}</Text>
+            <View style={[styles(Colors).rightContent, rightAlign]}>
+                <Text style={styles(Colors).amount}>-{formatCurrency(expense.amount)}</Text>
+                <Text style={styles(Colors).date}>{formatDate(expense.date)}</Text>
             </View>
         </TouchableOpacity>
     );
 };
 
-const styles = StyleSheet.create({
+const styles = (Colors: any) => StyleSheet.create({
     container: {
-        flexDirection: 'row',
         alignItems: 'center',
         backgroundColor: Colors.surface,
-        borderRadius: 12,
-        padding: 12,
-        marginBottom: 8,
+        borderRadius: BorderRadius.lg,
+        padding: Spacing.md,
+        marginBottom: Spacing.sm,
         borderWidth: 1,
-        borderColor: Colors.borderLight,
+        borderColor: Colors.border,
     },
     iconContainer: {
         width: 48,
         height: 48,
-        borderRadius: 12,
+        borderRadius: BorderRadius.full,
         alignItems: 'center',
         justifyContent: 'center',
-        marginRight: 12,
     },
     content: {
         flex: 1,
     },
     category: {
-        fontSize: 15,
-        fontWeight: 600,
+        ...Typography.bodyLarge,
+        fontWeight: '600',
         color: Colors.text,
         marginBottom: 2,
     },
     description: {
-        fontSize: 13,
+        ...Typography.caption,
         color: Colors.textSecondary,
     },
     rightContent: {
-        alignItems: 'flex-end',
+        // Alignment handled dynamically
     },
     amount: {
-        fontSize: 16,
-        fontWeight: 700,
+        ...Typography.bodyLarge,
+        fontWeight: '700',
         color: Colors.error,
         marginBottom: 2,
     },
     date: {
-        fontSize: 12,
-        color: Colors.textLight,
+        ...Typography.caption,
+        color: Colors.textTertiary,
     },
 });

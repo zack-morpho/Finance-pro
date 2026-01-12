@@ -10,6 +10,8 @@ class DatabaseService {
     try {
       this.db = await SQLite.openDatabaseAsync(DB_NAME);
       await this.createTables();
+      await this.migrateUsersTable();
+      await this.migrateCategories();
       await this.seedCategories();
       console.log('Database initialized successfully');
     } catch (error) {
@@ -29,6 +31,7 @@ class DatabaseService {
         email TEXT UNIQUE NOT NULL,
         password TEXT NOT NULL,
         fullName TEXT NOT NULL,
+        hasCompletedOnboarding INTEGER DEFAULT 0,
         createdAt TEXT DEFAULT CURRENT_TIMESTAMP
       );
     `);
@@ -37,9 +40,11 @@ class DatabaseService {
     await this.db.execAsync(`
       CREATE TABLE IF NOT EXISTS categories (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        userId INTEGER,
         name TEXT NOT NULL,
         icon TEXT NOT NULL,
-        color TEXT NOT NULL
+        color TEXT NOT NULL,
+        FOREIGN KEY (userId) REFERENCES users(id)
       );
     `);
 
@@ -74,7 +79,87 @@ class DatabaseService {
       );
     `);
 
+    // Recurring Expenses table
+    await this.db.execAsync(`
+      CREATE TABLE IF NOT EXISTS recurring_expenses (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        userId INTEGER NOT NULL,
+        categoryId INTEGER NOT NULL,
+        amount REAL NOT NULL,
+        description TEXT,
+        frequency TEXT NOT NULL,
+        startDate TEXT NOT NULL,
+        lastGeneratedDate TEXT,
+        isActive INTEGER DEFAULT 1,
+        createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (userId) REFERENCES users(id),
+        FOREIGN KEY (categoryId) REFERENCES categories(id)
+      );
+    `);
+
+    // Budgets table
+    await this.db.execAsync(`
+      CREATE TABLE IF NOT EXISTS budgets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        userId INTEGER NOT NULL,
+        categoryId INTEGER NOT NULL,
+        amount REAL NOT NULL,
+        month TEXT NOT NULL,
+        createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (userId) REFERENCES users(id),
+        FOREIGN KEY (categoryId) REFERENCES categories(id),
+        UNIQUE(userId, categoryId, month)
+      );
+    `);
+
+    // Savings Goals table
+    await this.db.execAsync(`
+      CREATE TABLE IF NOT EXISTS savings_goals (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        userId INTEGER NOT NULL,
+        name TEXT NOT NULL,
+        targetAmount REAL NOT NULL,
+        currentAmount REAL DEFAULT 0,
+        deadline TEXT,
+        isActive INTEGER DEFAULT 1,
+        createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (userId) REFERENCES users(id)
+      );
+    `);
+
     console.log('Tables created successfully');
+  }
+
+  private async migrateUsersTable(): Promise<void> {
+    if (!this.db) throw new Error('Database not initialized');
+
+    try {
+      const tableInfo = await this.db.getAllAsync<any>('PRAGMA table_info(users)');
+      const hasOnboarding = tableInfo.some((col: any) => col.name === 'hasCompletedOnboarding');
+
+      if (!hasOnboarding) {
+        await this.db.execAsync('ALTER TABLE users ADD COLUMN hasCompletedOnboarding INTEGER DEFAULT 0');
+        console.log('Migrated users table: added hasCompletedOnboarding column');
+      }
+    } catch (error) {
+      console.error('Error migrating users table:', error);
+    }
+  }
+
+  private async migrateCategories(): Promise<void> {
+    if (!this.db) throw new Error('Database not initialized');
+
+    try {
+      const tableInfo = await this.db.getAllAsync<any>('PRAGMA table_info(categories)');
+      const hasUserId = tableInfo.some((col: any) => col.name === 'userId');
+
+      if (!hasUserId) {
+        await this.db.execAsync('ALTER TABLE categories ADD COLUMN userId INTEGER REFERENCES users(id)');
+        console.log('Migrated categories table: added userId column');
+      }
+    } catch (error) {
+      console.error('Error migrating categories table:', error);
+    }
   }
 
   private async seedCategories(): Promise<void> {

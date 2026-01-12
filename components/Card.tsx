@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, StyleSheet, ViewStyle } from 'react-native';
-import { Colors } from '../constants/colors';
+import { Themes } from '../constants/colors';
+import { Spacing, BorderRadius, Shadows } from '../constants/spacing';
+import { useTheme } from '../context/ThemeContext';
 
 interface CardProps {
     children: React.ReactNode;
@@ -8,19 +10,18 @@ interface CardProps {
 }
 
 export const Card: React.FC<CardProps> = ({ children, style }) => {
-    return <View style={[styles.card, style]}>{children}</View>;
+    const { theme } = useTheme();
+    const Colors = Themes[theme];
+
+    return <View style={[styles(Colors).card, style]}>{children}</View>;
 };
 
-const styles = StyleSheet.create({
+const styles = (Colors: any) => StyleSheet.create({
     card: {
         backgroundColor: Colors.surface,
-        borderRadius: 16,
-        padding: 16,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 4,
-        marginBottom: 16,
+        borderRadius: BorderRadius.lg,
+        padding: Spacing.md,
+        ...Shadows.md,
+        marginBottom: Spacing.md,
     },
 });

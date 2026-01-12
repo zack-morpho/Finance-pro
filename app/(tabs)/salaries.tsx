@@ -6,17 +6,29 @@ import {
     ScrollView,
     Alert,
     RefreshControl,
+    TouchableOpacity,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { Input } from '../../components/Input';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { SalaryCard } from '../../components/SalaryCard';
 import { authService } from '../../services/auth.service';
 import { salaryService } from '../../services/salary.service';
-import { Colors } from '../../constants/colors';
+import { Themes } from '../../constants/colors';
+import { Spacing, BorderRadius, Shadows } from '../../constants/spacing';
+import { Typography } from '../../constants/typography';
+import { useTheme } from '../../context/ThemeContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { Salary } from '../../types';
+import { KeyboardAvoider } from '../../components/KeyboardAvoider';
 
 export default function SalariesScreen() {
+    const { theme } = useTheme();
+    const { t, language, isRTL } = useLanguage();
+    const Colors = Themes[theme];
+
     const [loading, setLoading] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [currentSalary, setCurrentSalary] = useState<Salary | null>(null);
@@ -27,6 +39,11 @@ export default function SalariesScreen() {
     const [primes, setPrimes] = useState('');
     const [deductions, setDeductions] = useState('');
     const [netSalary, setNetSalary] = useState('0.00');
+
+    // Layout state
+    const [isFormVisible, setIsFormVisible] = useState(false);
+
+    const dateLocale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';
 
     useEffect(() => {
         loadData();
@@ -55,6 +72,11 @@ export default function SalariesScreen() {
 
             setCurrentSalary(current);
             setSalaryHistory(history);
+
+            // If no current salary, show form by default
+            if (!current) {
+                setIsFormVisible(true);
+            }
         } catch (error) {
             console.error('Error loading salaries:', error);
         } finally {
@@ -72,7 +94,7 @@ export default function SalariesScreen() {
 
     const handleSave = async () => {
         if (!month || !grossSalary) {
-            Alert.alert('Erreur', 'Veuillez remplir au moins le mois et le salaire brut');
+            Alert.alert(t('error'), 'Veuillez remplir au moins le mois et le salaire brut');
             return;
         }
 
@@ -88,157 +110,266 @@ export default function SalariesScreen() {
                 deductions: parseFloat(deductions) || 0,
             });
 
-            Alert.alert('Succès', 'Salaire enregistré avec succès');
+            Alert.alert(t('success'), 'Salaire enregistré avec succès');
             resetForm();
+            setIsFormVisible(false);
             loadData();
         } catch (error) {
-            Alert.alert('Erreur', 'Impossible d\'enregistrer le salaire');
+            Alert.alert(t('error'), 'Impossible d\'enregistrer le salaire');
         } finally {
             setLoading(false);
         }
     };
 
     const resetForm = () => {
-        setCurrentMonth();
         setGrossSalary('');
         setPrimes('');
         setDeductions('');
+        setNetSalary('0.00');
     };
 
-    const onRefresh = () => {
-        setRefreshing(true);
-        loadData();
+    const toggleForm = () => {
+        setIsFormVisible(!isFormVisible);
     };
+
+    const alignStyle: any = isRTL ? { flexDirection: 'row-reverse' } : { flexDirection: 'row' };
+    const textAlign: any = isRTL ? { textAlign: 'right' } : { textAlign: 'left' };
 
     return (
-        <ScrollView
-            style={styles.container}
-            contentContainerStyle={styles.content}
-            refreshControl={
-                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-            }
-        >
-            {/* Current Salary Display */}
-            {currentSalary && <SalaryCard salary={currentSalary} />}
-
-            {/* Add/Edit Salary Form */}
-            <Card>
-                <Text style={styles.cardTitle}>Ajouter/Modifier un salaire</Text>
-
-                <Input
-                    label="Mois (AAAA-MM)"
-                    value={month}
-                    onChangeText={setMonth}
-                    placeholder="2024-01"
-                />
-
-                <Input
-                    label="Salaire brut (DH)"
-                    value={grossSalary}
-                    onChangeText={setGrossSalary}
-                    placeholder="5000.00"
-                    keyboardType="decimal-pad"
-                />
-
-                <Input
-                    label="Primes (DH)"
-                    value={primes}
-                    onChangeText={setPrimes}
-                    placeholder="0.00"
-                    keyboardType="decimal-pad"
-                />
-
-                <Input
-                    label="Déductions (DH)"
-                    value={deductions}
-                    onChangeText={setDeductions}
-                    placeholder="0.00"
-                    keyboardType="decimal-pad"
-                />
-
-                <View style={styles.netSalaryContainer}>
-                    <Text style={styles.netSalaryLabel}>Salaire net calculé:</Text>
-                    <Text style={styles.netSalaryValue}>{netSalary} DH</Text>
+        <SafeAreaView style={styles(Colors).container}>
+            <View style={[styles(Colors).header, alignStyle]}>
+                <View>
+                    <Text style={[styles(Colors).title, textAlign]}>{t('salaries_title')}</Text>
+                    <Text style={[styles(Colors).subtitle, textAlign]}>{t('income_history')}</Text>
                 </View>
+                {currentSalary && !isFormVisible && (
+                    <TouchableOpacity onPress={toggleForm} style={styles(Colors).editBtn}>
+                        <Ionicons name="pencil" size={20} color={Colors.primary} />
+                    </TouchableOpacity>
+                )}
+            </View>
 
-                <Button
-                    title="Enregistrer"
-                    onPress={handleSave}
-                    loading={loading}
-                />
-            </Card>
-
-            {/* Salary History */}
-            {salaryHistory.length > 0 && (
-                <Card>
-                    <Text style={styles.cardTitle}>Historique des salaires</Text>
-                    {salaryHistory.map((salary) => (
-                        <View key={salary.id} style={styles.historyItem}>
-                            <Text style={styles.historyMonth}>{formatMonth(salary.month)}</Text>
-                            <Text style={styles.historyAmount}>{salary.netSalary.toFixed(2)} DH</Text>
+            <ScrollView
+                contentContainerStyle={styles(Colors).content}
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadData(); }} />}
+                showsVerticalScrollIndicator={false}
+            >
+                {/* Current Salary or Form */}
+                {isFormVisible ? (
+                    <Card style={styles(Colors).formCard}>
+                        <View style={[styles(Colors).formHeader, alignStyle]}>
+                            <Text style={styles(Colors).formTitle}>{t('add_salary')}</Text>
+                            {currentSalary && (
+                                <TouchableOpacity onPress={toggleForm}>
+                                    <Ionicons name="close" size={24} color={Colors.textSecondary} />
+                                </TouchableOpacity>
+                            )}
                         </View>
-                    ))}
-                </Card>
-            )}
-        </ScrollView>
+
+                        <Input
+                            label={`${t('monthly')} (AAAA-MM)`}
+                            value={month}
+                            onChangeText={setMonth}
+                            placeholder="2024-01"
+                            style={textAlign}
+                        />
+                        <Input
+                            label={`${t('gross_salary')} (DH)`}
+                            value={grossSalary}
+                            onChangeText={setGrossSalary}
+                            placeholder="Ex: 8000"
+                            keyboardType="numeric"
+                            style={textAlign}
+                        />
+                        <View style={[styles(Colors).row, alignStyle]}>
+                            <View style={{ flex: 1, [isRTL ? 'marginLeft' : 'marginRight']: Spacing.sm }}>
+                                <Input
+                                    label="Primes (+)" // Using hardcoded fallback if key missing, or add 'bonus' later
+                                    value={primes}
+                                    onChangeText={setPrimes}
+                                    placeholder="0"
+                                    keyboardType="numeric"
+                                    style={textAlign}
+                                />
+                            </View>
+                            <View style={{ flex: 1 }}>
+                                <Input
+                                    label={`${t('deductions')} (-)`}
+                                    value={deductions}
+                                    onChangeText={setDeductions}
+                                    placeholder="0"
+                                    keyboardType="numeric"
+                                    style={textAlign}
+                                />
+                            </View>
+                        </View>
+
+                        <View style={[styles(Colors).previewContainer, alignStyle]}>
+                            <Text style={styles(Colors).previewLabel}>{t('net_salary')} :</Text>
+                            <Text style={styles(Colors).previewValue}>{netSalary} DH</Text>
+                        </View>
+
+                        <Button
+                            title={t('save')}
+                            onPress={handleSave}
+                            loading={loading}
+                        />
+                    </Card>
+                ) : (
+                    currentSalary && (
+                        <View style={styles(Colors).currentSection}>
+                            <SalaryCard salary={currentSalary} />
+                        </View>
+                    )
+                )}
+
+                {/* History */}
+                <Text style={[styles(Colors).sectionTitle, textAlign]}>{t('recent_transactions')}</Text>
+                {salaryHistory.length > 0 ? (
+                    salaryHistory.map(salary => (
+                        <View key={salary.id} style={[styles(Colors).historyItem, alignStyle]}>
+                            <View style={[styles(Colors).historyLeft, alignStyle]}>
+                                <View style={styles(Colors).historyIcon}>
+                                    <Ionicons name="cash-outline" size={22} color={Colors.primary} />
+                                </View>
+                                <View style={[isRTL && { marginRight: Spacing.md }]}>
+                                    <Text style={[styles(Colors).historyMonth, textAlign]}>
+                                        {new Date(salary.month).toLocaleDateString(dateLocale, { month: 'long', year: 'numeric' })}
+                                    </Text>
+                                    <Text style={[styles(Colors).historySub, textAlign]}>{t('net_salary')}</Text>
+                                </View>
+                            </View>
+                            <Text style={styles(Colors).historyAmount}>
+                                {salary.netSalary.toLocaleString('fr-FR')} DH
+                            </Text>
+                        </View>
+                    ))
+                ) : (
+                    <Text style={[styles(Colors).emptyText, textAlign]}>{t('no_transactions')}</Text>
+                )}
+            </ScrollView>
+        </SafeAreaView>
     );
 }
 
-const formatMonth = (month: string): string => {
-    const [year, monthNum] = month.split('-');
-    const date = new Date(parseInt(year), parseInt(monthNum) - 1);
-    return date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-};
-
-const styles = StyleSheet.create({
+const styles = (Colors: any) => StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: Colors.background,
     },
-    content: {
-        padding: 16,
-    },
-    cardTitle: {
-        fontSize: 18,
-        fontWeight: 700,
-        color: Colors.text,
-        marginBottom: 16,
-    },
-    netSalaryContainer: {
-        backgroundColor: Colors.surfaceLight,
-        padding: 16,
-        borderRadius: 12,
-        marginBottom: 16,
+    header: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
+        padding: Spacing.md,
+        backgroundColor: Colors.surface,
+        borderBottomWidth: 1,
+        borderBottomColor: Colors.border,
     },
-    netSalaryLabel: {
-        fontSize: 16,
-        fontWeight: 600,
+    title: {
+        ...Typography.h2,
         color: Colors.text,
     },
-    netSalaryValue: {
-        fontSize: 20,
-        fontWeight: 700,
+    subtitle: {
+        ...Typography.body,
+        color: Colors.textSecondary,
+    },
+    editBtn: {
+        padding: Spacing.sm,
+        backgroundColor: Colors.primary + '15',
+        borderRadius: BorderRadius.full,
+    },
+    content: {
+        padding: Spacing.md,
+        paddingBottom: 40,
+    },
+    formCard: {
+        marginBottom: Spacing.lg,
+    },
+    formHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: Spacing.md,
+    },
+    formTitle: {
+        ...Typography.h3,
+        color: Colors.text,
+    },
+    row: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+    },
+    previewContainer: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        backgroundColor: Colors.background,
+        padding: Spacing.md,
+        borderRadius: BorderRadius.md,
+        marginBottom: Spacing.md,
+        borderWidth: 1,
+        borderColor: Colors.border,
+    },
+    previewLabel: {
+        ...Typography.bodyLarge,
+        color: Colors.textSecondary,
+    },
+    previewValue: {
+        ...Typography.h3,
         color: Colors.primary,
+    },
+    currentSection: {
+        marginBottom: Spacing.lg,
+    },
+    sectionTitle: {
+        ...Typography.h3,
+        color: Colors.text,
+        marginBottom: Spacing.md,
+        paddingHorizontal: 4,
     },
     historyItem: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        paddingVertical: 12,
-        borderBottomWidth: 1,
-        borderBottomColor: Colors.borderLight,
+        backgroundColor: Colors.surface,
+        padding: Spacing.md,
+        borderRadius: BorderRadius.lg,
+        marginBottom: Spacing.sm,
+        ...Shadows.sm,
+    },
+    historyLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: Spacing.md,
+    },
+    historyIcon: {
+        width: 44,
+        height: 44,
+        borderRadius: BorderRadius.full,
+        backgroundColor: Colors.primary + '15',
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     historyMonth: {
-        fontSize: 15,
+        ...Typography.bodyLarge,
+        fontWeight: '600',
         color: Colors.text,
         textTransform: 'capitalize',
     },
+    historySub: {
+        ...Typography.caption,
+        color: Colors.textSecondary,
+    },
     historyAmount: {
-        fontSize: 16,
-        fontWeight: 600,
-        color: Colors.primary,
+        ...Typography.bodyLarge,
+        fontWeight: '700',
+        color: Colors.success,
+    },
+    emptyText: {
+        ...Typography.body,
+        color: Colors.textSecondary,
+        textAlign: 'center',
+        marginTop: Spacing.lg,
     },
 });
